@@ -1,0 +1,6 @@
+{
+  "name": "Al-Quran",
+  "description": "Complete Holy Quran reader with Uthmani Arabic script, translations, audio recitation, search, bookmarks, Khatmah tracker, and offline download.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

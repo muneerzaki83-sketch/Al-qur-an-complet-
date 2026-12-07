@@ -1,0 +1,24 @@
+<resources>
+    <string name="app_name">Al-Quran</string>
+    <string name="nav_quran">Quran</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_bookmarks">Bookmarks</string>
+    <string name="nav_tools">Tools</string>
+    <string name="continue_reading">Continue Reading</string>
+    <string name="resume_reading">Resume</string>
+    <string name="daily_ayah">Verse of the Day</string>
+    <string name="tab_surah">Surah</string>
+    <string name="tab_juz">Juz</string>
+    <string name="tab_sajdah">Featured</string>
+    <string name="download_full_quran">Download Full Quran Offline</string>
+    <string name="offline_ready">Full Quran Ready Offline</string>
+    <string name="search_hint">Search Surah, 2:255, or verse text…</string>
+    <string name="no_bookmarks_title">Your Sanctuary Awaits</string>
+    <string name="no_bookmarks_subtitle">Bookmark verses while reading to revisit reflections and resume study effortlessly.</string>
+    <string name="bismillah_arabic">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</string>
+    <string name="bismillah_translation">In the name of Allah, the Entirely Merciful, the Especially Merciful.</string>
+    <string name="error_load_surah">Unable to load Surah. Check your connection and retry.</string>
+    <string name="retry">Retry</string>
+    <string name="reader_settings">Reading Appearance</string>
+    <string name="tasbih_title">Digital Tasbih</string>
+</resources>
