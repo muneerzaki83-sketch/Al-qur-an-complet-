@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.audio.AudioPlayerState
 import com.example.data.model.QuranCatalog
+import com.example.ui.i18n.LocalAppStrings
 
 @Composable
 fun MiniAudioPlayerBar(
@@ -97,7 +98,11 @@ fun MiniAudioPlayerBar(
                         modifier = Modifier.weight(1f)
                     ) {
                         Text(
-                            text = "${surah.englishName} • Ayah ${audioState.currentAyahInSurah}/${audioState.totalAyahsInSurah}",
+                            text = LocalAppStrings.current.ayahOfAudio(
+                                surah.englishName,
+                                audioState.currentAyahInSurah,
+                                audioState.totalAyahsInSurah
+                            ),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                             maxLines = 1,

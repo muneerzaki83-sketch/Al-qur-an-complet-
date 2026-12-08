@@ -19,15 +19,30 @@ import com.example.data.model.SearchResultItem
 import com.example.data.model.SurahMeta
 import com.example.data.remote.AlQuranApiService
 import com.example.data.remote.QuranRepository
+import com.example.prayer.CalculationMethod
+import com.example.prayer.CityPreset
+import com.example.prayer.CompassReading
+import com.example.prayer.DailyPrayerSchedule
+import com.example.prayer.DeviceLocationHelper
+import com.example.prayer.PrayerAlarmScheduler
+import com.example.prayer.PrayerTimesCalculator
+import com.example.prayer.PrayerType
+import com.example.prayer.QiblaSensorHelper
+import com.example.ui.i18n.AppLanguage
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 sealed interface SurahContentState {
@@ -54,8 +69,11 @@ val dhikrPresets = listOf(
     DhikrPhrase("سُبْحَانَ ٱللَّهِ", "SubhanAllah", "Glory be to Allah", 33),
     DhikrPhrase("ٱلْحَمْدُ لِلَّهِ", "Alhamdulillah", "All praise is due to Allah", 33),
     DhikrPhrase("ٱللَّهُ أَكْبَرُ", "Allahu Akbar", "Allah is the Greatest", 34),
-    DhikrPhrase("أَسْتَغْفِرُ ٱللَّهَ", "Astaghfirullah", "I seek forgiveness from Allah", 100),
-    DhikrPhrase("لَا إِلَٰهَ إِلَّا ٱللَّهُ", "La ilaha illallah", "There is no deity worthy of worship except Allah", 100)
+    DhikrPhrase("أَسْتَغْفِرُ ٱللَّهَ", "Astaghfirullah", "I seek forgiveness from Allah", 1000),
+    DhikrPhrase("لَا إِلَٰهَ إِلَّا ٱللَّهُ", "La ilaha illallah", "There is no deity worthy of worship except Allah", 1000),
+    DhikrPhrase("ٱللَّهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ", "Salawat", "Peace & blessings upon Prophet Muhammad (SAW)", 1000),
+    DhikrPhrase("سُبْحَانَ ٱللَّهِ وَبِحَمْدِهِ", "SubhanAllahi wa bihamdihi", "Glory and praise be to Allah", 100),
+    DhikrPhrase("حَسْبُنَا ٱللَّهُ وَنِعْمَ ٱلْوَكِيلُ", "HasbunAllahu wa ni'mal Wakil", "Sufficient for us is Allah", 1000)
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -72,6 +90,47 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = ReaderPreferences()
     )
+
+    private val minuteTicker = flow {
+        while (true) {
+            emit(System.currentTimeMillis())
+            delay(15_000L)
+        }
+    }
+
+    val prayerSchedule: StateFlow<DailyPrayerSchedule> = combine(preferences, minuteTicker) { prefs, now ->
+        val method = runCatching { CalculationMethod.valueOf(prefs.calculationMethod) }
+            .getOrDefault(CalculationMethod.MWL)
+        PrayerTimesCalculator.computeForDate(
+            latitude = prefs.prayerLatitude,
+            longitude = prefs.prayerLongitude,
+            method = method,
+            hanafiAsr = prefs.hanafiAsr,
+            nowMillis = now
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = PrayerTimesCalculator.computeForDate(12.0022, 8.5920, CalculationMethod.MWL)
+    )
+
+    val compassReading: StateFlow<CompassReading> = preferences
+        .map { it.prayerLatitude to it.prayerLongitude }
+        .distinctUntilChanged()
+        .flatMapLatest { (lat, lon) ->
+            QiblaSensorHelper.observeCompassAzimuth(getApplication(), lat, lon)
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = CompassReading()
+        )
+
+    private val _isFetchingLocation = MutableStateFlow(false)
+    val isFetchingLocation: StateFlow<Boolean> = _isFetchingLocation.asStateFlow()
+
+    private val _locationStatusMessage = MutableStateFlow<String?>(null)
+    val locationStatusMessage: StateFlow<String?> = _locationStatusMessage.asStateFlow()
 
     val cachedSurahNumbers: StateFlow<List<Int>> = repository.cachedSurahNumbers.stateIn(
         scope = viewModelScope,
@@ -285,6 +344,20 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun setAppLanguage(language: AppLanguage, updateTranslationEdition: Boolean = true) {
+        viewModelScope.launch {
+            prefsRepo.setAppLanguage(language.code)
+            if (updateTranslationEdition) {
+                prefsRepo.setTranslationEdition(language.defaultTranslationEdition)
+                val key = activeReaderKey.value.copy(
+                    translationEdition = language.defaultTranslationEdition
+                )
+                activeReaderKey.value = key
+                loadCurrentSurah(key)
+            }
+        }
+    }
+
     // Offline Download
     fun downloadFullQuranOffline() {
         if (_offlineDownloadState.value.isDownloading) return
@@ -314,7 +387,7 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // Digital Tasbih
+    // Digital Wuridi / Tasbih (supports 10,000+ targets)
     fun incrementTasbih() {
         val prefs = preferences.value
         val nextCount = if (prefs.tasbihCount >= prefs.tasbihTarget) 1 else prefs.tasbihCount + 1
@@ -324,6 +397,19 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
                 target = prefs.tasbihTarget,
                 phraseIndex = prefs.tasbihPhraseIndex,
                 lifetimeDelta = 1
+            )
+        }
+    }
+
+    fun decrementTasbih() {
+        val prefs = preferences.value
+        if (prefs.tasbihCount <= 0) return
+        viewModelScope.launch {
+            prefsRepo.updateTasbihState(
+                count = prefs.tasbihCount - 1,
+                target = prefs.tasbihTarget,
+                phraseIndex = prefs.tasbihPhraseIndex,
+                lifetimeDelta = -1
             )
         }
     }
@@ -345,20 +431,111 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
             prefsRepo.updateTasbihState(
                 count = 0,
                 target = phrase.defaultTarget,
-                phraseIndex = index
+                phraseIndex = index,
+                customPhrase = ""
+            )
+        }
+    }
+
+    fun setCustomTasbihPhrase(customText: String) {
+        val prefs = preferences.value
+        viewModelScope.launch {
+            prefsRepo.updateTasbihState(
+                count = prefs.tasbihCount,
+                target = prefs.tasbihTarget,
+                phraseIndex = -1,
+                customPhrase = customText.trim()
             )
         }
     }
 
     fun setTasbihTarget(target: Int) {
+        val clamped = target.coerceIn(1, 100_000)
         val prefs = preferences.value
         viewModelScope.launch {
             prefsRepo.updateTasbihState(
-                count = prefs.tasbihCount.coerceAtMost(target),
-                target = target,
+                count = prefs.tasbihCount.coerceAtMost(clamped),
+                target = clamped,
                 phraseIndex = prefs.tasbihPhraseIndex
             )
         }
+    }
+
+    // Prayer Times, Location & Alarms
+    fun selectCity(city: CityPreset) {
+        viewModelScope.launch {
+            val label = "${city.name}, ${city.country}"
+            prefsRepo.setPrayerLocation(label, city.latitude, city.longitude)
+            _locationStatusMessage.value = "Updated location to $label"
+            syncAlarmsFromLatestPrefs()
+        }
+    }
+
+    fun detectDeviceLocation() {
+        if (_isFetchingLocation.value) return
+        viewModelScope.launch {
+            _isFetchingLocation.value = true
+            _locationStatusMessage.value = null
+            val result = DeviceLocationHelper.fetchCurrentLocation(getApplication())
+            result.fold(
+                onSuccess = { detected ->
+                    prefsRepo.setPrayerLocation(detected.cityName, detected.latitude, detected.longitude)
+                    _locationStatusMessage.value = "GPS updated: ${detected.cityName}"
+                    syncAlarmsFromLatestPrefs()
+                },
+                onFailure = { err ->
+                    _locationStatusMessage.value = err.localizedMessage ?: "Location unavailable"
+                }
+            )
+            _isFetchingLocation.value = false
+        }
+    }
+
+    fun clearLocationStatusMessage() {
+        _locationStatusMessage.value = null
+    }
+
+    fun setCalculationMethod(method: CalculationMethod) {
+        viewModelScope.launch {
+            prefsRepo.setCalculationMethod(method.name)
+            syncAlarmsFromLatestPrefs()
+        }
+    }
+
+    fun setHanafiAsr(enabled: Boolean) {
+        viewModelScope.launch {
+            prefsRepo.setHanafiAsr(enabled)
+            syncAlarmsFromLatestPrefs()
+        }
+    }
+
+    fun togglePrayerAlarm(type: PrayerType, enabled: Boolean) {
+        viewModelScope.launch {
+            when (type) {
+                PrayerType.FAJR -> prefsRepo.setPrayerAlarm(fajr = enabled)
+                PrayerType.DHUHR -> prefsRepo.setPrayerAlarm(dhuhr = enabled)
+                PrayerType.ASR -> prefsRepo.setPrayerAlarm(asr = enabled)
+                PrayerType.MAGHRIB -> prefsRepo.setPrayerAlarm(maghrib = enabled)
+                PrayerType.ISHA -> prefsRepo.setPrayerAlarm(isha = enabled)
+            }
+            syncAlarmsFromLatestPrefs()
+        }
+    }
+
+    fun setAlarmOffsetMinutes(minutes: Int) {
+        viewModelScope.launch {
+            prefsRepo.setPrayerAlarm(offsetMinutes = minutes)
+            syncAlarmsFromLatestPrefs()
+        }
+    }
+
+    fun triggerTestAlarm() {
+        PrayerAlarmScheduler.triggerTestAlarm(getApplication(), delaySeconds = 2)
+    }
+
+    private suspend fun syncAlarmsFromLatestPrefs() {
+        val latest = prefsRepo.preferencesFlow.first()
+        PrayerAlarmScheduler.syncAllAlarms(getApplication(), latest)
     }
 
     override fun onCleared() {

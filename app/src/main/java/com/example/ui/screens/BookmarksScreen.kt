@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.local.BookmarkEntity
 import com.example.data.local.SurahProgressEntity
+import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.DisplaySerifFontFamily
 
@@ -55,6 +56,7 @@ fun BookmarksScreen(
     onRemoveBookmark: (surahNumber: Int, ayahNumber: Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalAppStrings.current
     val completedCount = remember(surahProgressList) {
         surahProgressList.count { it.isCompleted }
     }
@@ -73,7 +75,7 @@ fun BookmarksScreen(
             item {
                 Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
                     Text(
-                        text = "Bookmarks & Khatmah",
+                        text = strings.bookmarksTitle,
                         fontFamily = DisplaySerifFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 28.sp,
@@ -100,12 +102,12 @@ fun BookmarksScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Khatmah Journey",
+                                text = strings.khatmahJourney,
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             Text(
-                                text = "$completedCount / 114 Completed",
+                                text = strings.completedOfTotal(completedCount),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -122,7 +124,7 @@ fun BookmarksScreen(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "$startedCount Surahs explored • ${bookmarks.size} Verses bookmarked",
+                            text = strings.exploredAndBookmarked(startedCount, bookmarks.size),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f)
                         )
@@ -149,7 +151,7 @@ fun BookmarksScreen(
                         )
                         Spacer(modifier = Modifier.height(18.dp))
                         Text(
-                            text = stringResource(R.string.no_bookmarks_title),
+                            text = strings.noBookmarksTitle,
                             fontFamily = DisplaySerifFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 22.sp,
@@ -158,7 +160,7 @@ fun BookmarksScreen(
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = stringResource(R.string.no_bookmarks_subtitle),
+                            text = strings.noBookmarksSubtitle,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -168,7 +170,7 @@ fun BookmarksScreen(
             } else {
                 item {
                     Text(
-                        text = "Saved Verses",
+                        text = strings.savedVerses,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.secondary,

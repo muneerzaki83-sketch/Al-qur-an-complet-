@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -27,6 +28,7 @@ enum class ReaderThemeMode {
 }
 
 data class ReaderPreferences(
+    val appLanguage: String = "en",
     val arabicFontSize: Float = 28f,
     val translationFontSize: Float = 15f,
     val arabicFontStyle: ArabicFontStyle = ArabicFontStyle.AMIRI,
@@ -42,12 +44,25 @@ data class ReaderPreferences(
     val tasbihCount: Int = 0,
     val tasbihTarget: Int = 33,
     val tasbihPhraseIndex: Int = 0,
-    val totalTasbihLifetime: Int = 0
+    val customTasbihPhrase: String = "",
+    val totalTasbihLifetime: Int = 0,
+    val prayerCityName: String = "Kano, Nigeria",
+    val prayerLatitude: Double = 12.0022,
+    val prayerLongitude: Double = 8.5920,
+    val calculationMethod: String = "MWL",
+    val hanafiAsr: Boolean = false,
+    val alarmFajr: Boolean = false,
+    val alarmDhuhr: Boolean = false,
+    val alarmAsr: Boolean = false,
+    val alarmMaghrib: Boolean = false,
+    val alarmIsha: Boolean = false,
+    val alarmOffsetMinutes: Int = 0
 )
 
 class ReaderPreferencesRepository(private val context: Context) {
 
     private object Keys {
+        val APP_LANGUAGE = stringPreferencesKey("app_language")
         val ARABIC_FONT_SIZE = floatPreferencesKey("arabic_font_size")
         val TRANSLATION_FONT_SIZE = floatPreferencesKey("translation_font_size")
         val ARABIC_FONT_STYLE = stringPreferencesKey("arabic_font_style")
@@ -63,13 +78,26 @@ class ReaderPreferencesRepository(private val context: Context) {
         val TASBIH_COUNT = intPreferencesKey("tasbih_count")
         val TASBIH_TARGET = intPreferencesKey("tasbih_target")
         val TASBIH_PHRASE_INDEX = intPreferencesKey("tasbih_phrase_index")
+        val CUSTOM_TASBIH_PHRASE = stringPreferencesKey("custom_tasbih_phrase")
         val TOTAL_TASBIH_LIFETIME = intPreferencesKey("total_tasbih_lifetime")
+        val PRAYER_CITY_NAME = stringPreferencesKey("prayer_city_name")
+        val PRAYER_LATITUDE = doublePreferencesKey("prayer_latitude")
+        val PRAYER_LONGITUDE = doublePreferencesKey("prayer_longitude")
+        val CALCULATION_METHOD = stringPreferencesKey("calculation_method")
+        val HANAFI_ASR = booleanPreferencesKey("hanafi_asr")
+        val ALARM_FAJR = booleanPreferencesKey("alarm_fajr")
+        val ALARM_DHUHR = booleanPreferencesKey("alarm_dhuhr")
+        val ALARM_ASR = booleanPreferencesKey("alarm_asr")
+        val ALARM_MAGHRIB = booleanPreferencesKey("alarm_maghrib")
+        val ALARM_ISHA = booleanPreferencesKey("alarm_isha")
+        val ALARM_OFFSET_MINUTES = intPreferencesKey("alarm_offset_minutes")
     }
 
     val preferencesFlow: Flow<ReaderPreferences> = context.readerDataStore.data.map { prefs ->
         val fontStyleName = prefs[Keys.ARABIC_FONT_STYLE] ?: ArabicFontStyle.AMIRI.name
         val themeName = prefs[Keys.READER_THEME_MODE] ?: ReaderThemeMode.SYSTEM.name
         ReaderPreferences(
+            appLanguage = prefs[Keys.APP_LANGUAGE] ?: "en",
             arabicFontSize = prefs[Keys.ARABIC_FONT_SIZE] ?: 28f,
             translationFontSize = prefs[Keys.TRANSLATION_FONT_SIZE] ?: 15f,
             arabicFontStyle = runCatching { ArabicFontStyle.valueOf(fontStyleName) }
@@ -87,8 +115,24 @@ class ReaderPreferencesRepository(private val context: Context) {
             tasbihCount = prefs[Keys.TASBIH_COUNT] ?: 0,
             tasbihTarget = prefs[Keys.TASBIH_TARGET] ?: 33,
             tasbihPhraseIndex = prefs[Keys.TASBIH_PHRASE_INDEX] ?: 0,
-            totalTasbihLifetime = prefs[Keys.TOTAL_TASBIH_LIFETIME] ?: 0
+            customTasbihPhrase = prefs[Keys.CUSTOM_TASBIH_PHRASE] ?: "",
+            totalTasbihLifetime = prefs[Keys.TOTAL_TASBIH_LIFETIME] ?: 0,
+            prayerCityName = prefs[Keys.PRAYER_CITY_NAME] ?: "Kano, Nigeria",
+            prayerLatitude = prefs[Keys.PRAYER_LATITUDE] ?: 12.0022,
+            prayerLongitude = prefs[Keys.PRAYER_LONGITUDE] ?: 8.5920,
+            calculationMethod = prefs[Keys.CALCULATION_METHOD] ?: "MWL",
+            hanafiAsr = prefs[Keys.HANAFI_ASR] ?: false,
+            alarmFajr = prefs[Keys.ALARM_FAJR] ?: false,
+            alarmDhuhr = prefs[Keys.ALARM_DHUHR] ?: false,
+            alarmAsr = prefs[Keys.ALARM_ASR] ?: false,
+            alarmMaghrib = prefs[Keys.ALARM_MAGHRIB] ?: false,
+            alarmIsha = prefs[Keys.ALARM_ISHA] ?: false,
+            alarmOffsetMinutes = prefs[Keys.ALARM_OFFSET_MINUTES] ?: 0
         )
+    }
+
+    suspend fun setAppLanguage(languageCode: String) {
+        context.readerDataStore.edit { it[Keys.APP_LANGUAGE] = languageCode }
     }
 
     suspend fun setArabicFontSize(size: Float) {
@@ -138,14 +182,58 @@ class ReaderPreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun updateTasbihState(count: Int, target: Int, phraseIndex: Int, lifetimeDelta: Int = 0) {
+    suspend fun updateTasbihState(
+        count: Int,
+        target: Int,
+        phraseIndex: Int,
+        lifetimeDelta: Int = 0,
+        customPhrase: String? = null
+    ) {
         context.readerDataStore.edit {
             it[Keys.TASBIH_COUNT] = count
             it[Keys.TASBIH_TARGET] = target
             it[Keys.TASBIH_PHRASE_INDEX] = phraseIndex
-            if (lifetimeDelta > 0) {
-                it[Keys.TOTAL_TASBIH_LIFETIME] = (it[Keys.TOTAL_TASBIH_LIFETIME] ?: 0) + lifetimeDelta
+            if (customPhrase != null) {
+                it[Keys.CUSTOM_TASBIH_PHRASE] = customPhrase
             }
+            if (lifetimeDelta != 0) {
+                val updated = ((it[Keys.TOTAL_TASBIH_LIFETIME] ?: 0) + lifetimeDelta).coerceAtLeast(0)
+                it[Keys.TOTAL_TASBIH_LIFETIME] = updated
+            }
+        }
+    }
+
+    suspend fun setPrayerLocation(cityName: String, latitude: Double, longitude: Double) {
+        context.readerDataStore.edit {
+            it[Keys.PRAYER_CITY_NAME] = cityName
+            it[Keys.PRAYER_LATITUDE] = latitude
+            it[Keys.PRAYER_LONGITUDE] = longitude
+        }
+    }
+
+    suspend fun setCalculationMethod(methodName: String) {
+        context.readerDataStore.edit { it[Keys.CALCULATION_METHOD] = methodName }
+    }
+
+    suspend fun setHanafiAsr(enabled: Boolean) {
+        context.readerDataStore.edit { it[Keys.HANAFI_ASR] = enabled }
+    }
+
+    suspend fun setPrayerAlarm(
+        fajr: Boolean? = null,
+        dhuhr: Boolean? = null,
+        asr: Boolean? = null,
+        maghrib: Boolean? = null,
+        isha: Boolean? = null,
+        offsetMinutes: Int? = null
+    ) {
+        context.readerDataStore.edit {
+            if (fajr != null) it[Keys.ALARM_FAJR] = fajr
+            if (dhuhr != null) it[Keys.ALARM_DHUHR] = dhuhr
+            if (asr != null) it[Keys.ALARM_ASR] = asr
+            if (maghrib != null) it[Keys.ALARM_MAGHRIB] = maghrib
+            if (isha != null) it[Keys.ALARM_ISHA] = isha
+            if (offsetMinutes != null) it[Keys.ALARM_OFFSET_MINUTES] = offsetMinutes
         }
     }
 }

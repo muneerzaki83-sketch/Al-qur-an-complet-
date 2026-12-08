@@ -20,5 +20,16 @@
     <string name="error_load_surah">Unable to load Surah. Check your connection and retry.</string>
     <string name="retry">Retry</string>
     <string name="reader_settings">Reading Appearance</string>
-    <string name="tasbih_title">Digital Tasbih</string>
+    <string name="tasbih_title">Wuridi &amp; Tools</string>
+    <string name="tab_wuridi">Wuridi</string>
+    <string name="tab_prayer">Prayer</string>
+    <string name="tab_qibla">Qibla</string>
+    <string name="tab_settings">Settings</string>
+    <string name="about_developer">About Developer</string>
+    <string name="developer_role">App Creator &amp; Developer</string>
+    <string name="developer_name">Muneerzaki</string>
+    <string name="developer_phone">07072843137</string>
+    <string name="developer_whatsapp_number">2347072843137</string>
+    <string name="developer_whatsapp_label">Chat on WhatsApp</string>
+    <string name="developer_email">Muneerzaki83@gmail.com</string>
 </resources>

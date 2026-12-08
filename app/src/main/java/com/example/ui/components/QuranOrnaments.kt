@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.SurahMeta
+import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.DisplaySerifFontFamily
 
@@ -143,13 +144,14 @@ fun SurahIlluminatedHeader(
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(12.dp))
+                val strings = LocalAppStrings.current
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     HeaderMetaPill("${surah.revelationType}")
-                    HeaderMetaPill("${surah.ayahCount} Verses")
-                    HeaderMetaPill("Juz ${surah.startingJuz}")
+                    HeaderMetaPill(strings.versesCount(surah.ayahCount))
+                    HeaderMetaPill("${strings.tabJuz} ${surah.startingJuz}")
                 }
             }
         }

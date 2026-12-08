@@ -101,6 +101,7 @@ import com.example.data.model.QuranCatalog
 import com.example.ui.components.MiniAudioPlayerBar
 import com.example.ui.components.RubElHizbBadge
 import com.example.ui.components.SurahIlluminatedHeader
+import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.DarkMidnightBackground
 import com.example.ui.theme.DarkMidnightOnBackground
@@ -150,6 +151,7 @@ fun ReaderScreen(
     onReciterChange: (String) -> Unit,
     onPlaybackSpeedChange: (Float) -> Unit
 ) {
+    val strings = LocalAppStrings.current
     val surah = QuranCatalog.getSurah(surahNumber)
     val listState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -352,7 +354,7 @@ fun ReaderScreen(
                         CircularProgressIndicator(color = accentColor)
                         Spacer(modifier = Modifier.height(14.dp))
                         Text(
-                            text = "Loading Surah ${surah.englishName}…",
+                            text = strings.loadingSurah(surah.englishName),
                             style = MaterialTheme.typography.bodyMedium,
                             color = mutedInk
                         )
@@ -375,7 +377,7 @@ fun ReaderScreen(
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Button(onClick = onRetry) {
-                            Text(stringResource(R.string.retry))
+                            Text(strings.retry)
                         }
                     }
                 }
@@ -395,7 +397,7 @@ fun ReaderScreen(
                                 surah = surah,
                                 showBismillah = surahNumber != 1 && surahNumber != 9,
                                 bismillahArabic = stringResource(R.string.bismillah_arabic),
-                                bismillahTranslation = stringResource(R.string.bismillah_translation),
+                                bismillahTranslation = strings.bismillahTranslation,
                                 showTranslation = preferences.showTranslation
                             )
                         }
@@ -452,7 +454,7 @@ fun ReaderScreen(
                                     onCopyClick = {
                                         copyAyahToClipboard(context, surah.englishName, ayah)
                                         coroutineScope.launch {
-                                            snackbarHostState.showSnackbar("Verse ${surahNumber}:${ayah.numberInSurah} copied")
+                                            snackbarHostState.showSnackbar(strings.verseCopied(surahNumber, ayah.numberInSurah))
                                         }
                                     },
                                     onShareClick = {
@@ -540,7 +542,7 @@ fun ReaderScreen(
                     ) {
                         Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Recite")
+                        Text(strings.recite)
                     }
                     OutlinedButton(
                         onClick = {
@@ -555,7 +557,7 @@ fun ReaderScreen(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text(if (ayah.isBookmarked) "Bookmarked" else "Bookmark")
+                        Text(if (ayah.isBookmarked) strings.bookmarked else strings.bookmark)
                     }
                 }
                 Spacer(modifier = Modifier.height(16.dp))
@@ -577,14 +579,14 @@ fun ReaderScreen(
                     .navigationBarsPadding()
             ) {
                 Text(
-                    text = stringResource(R.string.reader_settings),
+                    text = strings.readerSettingsTitle,
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // Reading Surface Theme
-                Text("Reading Surface", style = MaterialTheme.typography.labelLarge)
+                Text(strings.readingSurface, style = MaterialTheme.typography.labelLarge)
                 Spacer(modifier = Modifier.height(8.dp))
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -597,10 +599,10 @@ fun ReaderScreen(
                             label = {
                                 Text(
                                     when (mode) {
-                                        ReaderThemeMode.SYSTEM -> "App Theme"
-                                        ReaderThemeMode.PARCHMENT -> "Parchment"
-                                        ReaderThemeMode.SEPIA -> "Sepia Paper"
-                                        ReaderThemeMode.NIGHT -> "Midnight"
+                                        ReaderThemeMode.SYSTEM -> strings.themeSystem
+                                        ReaderThemeMode.PARCHMENT -> strings.themeParchment
+                                        ReaderThemeMode.SEPIA -> strings.themeSepia
+                                        ReaderThemeMode.NIGHT -> strings.themeNight
                                     }
                                 )
                             }
@@ -612,7 +614,7 @@ fun ReaderScreen(
 
                 // Font Sizes
                 Text(
-                    text = "Arabic Script Size (${preferences.arabicFontSize.toInt()}sp)",
+                    text = strings.arabicScriptSize(preferences.arabicFontSize.toInt()),
                     style = MaterialTheme.typography.labelLarge
                 )
                 Slider(
@@ -622,7 +624,7 @@ fun ReaderScreen(
                 )
 
                 Text(
-                    text = "Translation Size (${preferences.translationFontSize.toInt()}sp)",
+                    text = strings.translationSize(preferences.translationFontSize.toInt()),
                     style = MaterialTheme.typography.labelLarge
                 )
                 Slider(
@@ -632,7 +634,7 @@ fun ReaderScreen(
                 )
 
                 // Arabic Font Style
-                Text("Arabic Calligraphy Font", style = MaterialTheme.typography.labelLarge)
+                Text(strings.arabicCalligraphyFont, style = MaterialTheme.typography.labelLarge)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
@@ -653,20 +655,20 @@ fun ReaderScreen(
 
                 // Toggles
                 SettingSwitchRow(
-                    title = "Mushaf Reading Flow",
-                    subtitle = "Continuous Arabic-only pages",
+                    title = strings.mushafReadingFlow,
+                    subtitle = strings.mushafReadingSubtitle,
                     checked = preferences.mushafMode,
                     onCheckedChange = onMushafModeChange
                 )
                 SettingSwitchRow(
-                    title = "Show Translation",
-                    subtitle = "Display meaning below each verse",
+                    title = strings.showTranslation,
+                    subtitle = strings.showTranslationSubtitle,
                     checked = preferences.showTranslation,
                     onCheckedChange = onShowTranslationChange
                 )
                 SettingSwitchRow(
-                    title = "Show Transliteration",
-                    subtitle = "Phonetic Latin reading guide",
+                    title = strings.showTransliteration,
+                    subtitle = strings.showTransliterationSubtitle,
                     checked = preferences.showTransliteration,
                     onCheckedChange = onShowTransliterationChange
                 )
@@ -676,7 +678,7 @@ fun ReaderScreen(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 // Translation Edition Picker
-                Text("Translation Edition", style = MaterialTheme.typography.labelLarge)
+                Text(strings.translationEditionLabel, style = MaterialTheme.typography.labelLarge)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -694,7 +696,7 @@ fun ReaderScreen(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 // Reciter Picker
-                Text("Reciter (Qari)", style = MaterialTheme.typography.labelLarge)
+                Text(strings.reciterLabel, style = MaterialTheme.typography.labelLarge)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -712,7 +714,7 @@ fun ReaderScreen(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 // Playback Speed
-                Text("Recitation Speed", style = MaterialTheme.typography.labelLarge)
+                Text(strings.recitationSpeedLabel, style = MaterialTheme.typography.labelLarge)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(0.75f, 1.0f, 1.25f, 1.5f).forEach { speed ->
@@ -755,6 +757,7 @@ private fun AyahCardItem(
     onCopyClick: () -> Unit,
     onShareClick: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     val highlightColor = if (isCurrentlyPlaying) {
         MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f)
     } else {
@@ -808,7 +811,7 @@ private fun AyahCardItem(
                                 .padding(horizontal = 8.dp, vertical = 2.dp)
                         ) {
                             Text(
-                                text = "Sajdah",
+                                text = strings.sajdahBadge,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer
                             )
@@ -979,7 +982,7 @@ private fun MushafPageBlock(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Mushaf Page $pageNumber • Tap verse to inspect",
+                    text = LocalAppStrings.current.mushafPageHint(pageNumber),
                     style = MaterialTheme.typography.labelSmall,
                     color = mutedInk
                 )

@@ -30,16 +30,19 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -73,14 +76,19 @@ import com.example.data.model.QuranCatalog
 import com.example.data.model.SajdahVerseMeta
 import com.example.data.model.SurahMeta
 import com.example.ui.components.RubElHizbBadge
+import com.example.ui.i18n.AppLanguage
+import com.example.ui.i18n.LocalAppLanguage
+import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.DisplaySerifFontFamily
 import java.util.Calendar
+import androidx.compose.foundation.layout.navigationBarsPadding
 
 private enum class SurahFilter {
     ALL, MAKKI, MADANI, OFFLINE
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     preferences: ReaderPreferences,
@@ -89,10 +97,14 @@ fun HomeScreen(
     offlineDownloadState: OfflineDownloadState,
     onOpenSurah: (surahNumber: Int, targetAyah: Int) -> Unit,
     onDownloadFullQuran: () -> Unit,
+    onSelectAppLanguage: (AppLanguage) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalAppStrings.current
+    val currentLang = LocalAppLanguage.current
     var selectedTab by remember { mutableIntStateOf(0) }
     var surahFilter by remember { mutableStateOf(SurahFilter.ALL) }
+    var showLanguageSheet by remember { mutableStateOf(false) }
 
     val cachedSet = remember(cachedSurahNumbers) { cachedSurahNumbers.toSet() }
     val completedSet = remember(surahProgressList) {
@@ -138,15 +150,15 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "AL-QURAN AL-KARIM",
+                            text = strings.subtitleBismillahBanner,
                             style = MaterialTheme.typography.labelSmall,
                             letterSpacing = 1.8.sp,
                             color = MaterialTheme.colorScheme.secondary
                         )
                         Text(
-                            text = stringResource(R.string.app_name),
+                            text = strings.appTitle,
                             fontFamily = DisplaySerifFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 30.sp,
@@ -154,31 +166,64 @@ fun HomeScreen(
                         )
                     }
 
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.testTag("offline_count_pill")
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .clickable { showLanguageSheet = true }
+                                .testTag("home_language_button")
                         ) {
-                            Icon(
-                                imageVector = if (cachedSet.size >= 114) {
-                                    Icons.Filled.CloudDone
-                                } else {
-                                    Icons.Outlined.MenuBook
-                                },
-                                contentDescription = "Offline status",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = "${cachedSet.size}/114 Offline",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Translate,
+                                    contentDescription = strings.chooseLanguageTitle,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = currentLang.nativeName,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.testTag("offline_count_pill")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (cachedSet.size >= 114) {
+                                        Icons.Filled.CloudDone
+                                    } else {
+                                        Icons.Outlined.MenuBook
+                                    },
+                                    contentDescription = "Offline status",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Text(
+                                    text = strings.offlinePill(cachedSet.size),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
                         }
                     }
                 }
@@ -228,7 +273,7 @@ fun HomeScreen(
                             modifier = Modifier.testTag("tab_surah"),
                             text = {
                                 Text(
-                                    text = "${stringResource(R.string.tab_surah)} (114)",
+                                    text = "${strings.tabSurah} (114)",
                                     fontWeight = FontWeight.SemiBold
                                 )
                             }
@@ -239,7 +284,7 @@ fun HomeScreen(
                             modifier = Modifier.testTag("tab_juz"),
                             text = {
                                 Text(
-                                    text = "${stringResource(R.string.tab_juz)} (30)",
+                                    text = "${strings.tabJuz} (30)",
                                     fontWeight = FontWeight.SemiBold
                                 )
                             }
@@ -250,7 +295,7 @@ fun HomeScreen(
                             modifier = Modifier.testTag("tab_featured"),
                             text = {
                                 Text(
-                                    text = stringResource(R.string.tab_sajdah),
+                                    text = strings.tabFeatured,
                                     fontWeight = FontWeight.SemiBold
                                 )
                             }
@@ -268,7 +313,7 @@ fun HomeScreen(
                             FilterChip(
                                 selected = surahFilter == SurahFilter.ALL,
                                 onClick = { surahFilter = SurahFilter.ALL },
-                                label = { Text("All (114)") },
+                                label = { Text(strings.filterAll) },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = MaterialTheme.colorScheme.primaryContainer
                                 )
@@ -276,7 +321,7 @@ fun HomeScreen(
                             FilterChip(
                                 selected = surahFilter == SurahFilter.MAKKI,
                                 onClick = { surahFilter = SurahFilter.MAKKI },
-                                label = { Text("Makki (86)") },
+                                label = { Text(strings.filterMakki) },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = MaterialTheme.colorScheme.primaryContainer
                                 )
@@ -284,7 +329,7 @@ fun HomeScreen(
                             FilterChip(
                                 selected = surahFilter == SurahFilter.MADANI,
                                 onClick = { surahFilter = SurahFilter.MADANI },
-                                label = { Text("Madani (28)") },
+                                label = { Text(strings.filterMadani) },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = MaterialTheme.colorScheme.primaryContainer
                                 )
@@ -292,7 +337,7 @@ fun HomeScreen(
                             FilterChip(
                                 selected = surahFilter == SurahFilter.OFFLINE,
                                 onClick = { surahFilter = SurahFilter.OFFLINE },
-                                label = { Text("Cached Offline") },
+                                label = { Text(strings.filterOffline) },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = MaterialTheme.colorScheme.primaryContainer
                                 )
@@ -328,7 +373,7 @@ fun HomeScreen(
                 2 -> {
                     item {
                         Text(
-                            text = "Frequently Recited Surahs",
+                            text = strings.popularSurahs,
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
@@ -350,7 +395,7 @@ fun HomeScreen(
                         }
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = "15 Verses of Prostration (Sajdah)",
+                            text = strings.sajdahVersesTitle,
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
@@ -364,6 +409,98 @@ fun HomeScreen(
                     }
                 }
             }
+
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = strings.developedBy(stringResource(R.string.developer_name)),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                    Text(
+                        text = "${stringResource(R.string.developer_phone)} • ${stringResource(R.string.developer_email)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+    }
+
+    if (showLanguageSheet) {
+        ModalBottomSheet(onDismissRequest = { showLanguageSheet = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .navigationBarsPadding()
+            ) {
+                Text(
+                    text = strings.chooseLanguageTitle,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = strings.appLanguageSubtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+                AppLanguage.entries.forEach { lang ->
+                    val isSelected = lang == currentLang
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable {
+                                onSelectAppLanguage(lang)
+                                showLanguageSheet = false
+                            }
+                            .testTag("lang_option_${lang.code}"),
+                        color = if (isSelected) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerLow
+                        }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text(
+                                    text = lang.nativeName,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = lang.englishName,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            if (isSelected) {
+                                Icon(
+                                    imageVector = Icons.Filled.CheckCircle,
+                                    contentDescription = "Selected",
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(18.dp))
+            }
         }
     }
 }
@@ -374,6 +511,7 @@ private fun ContinueReadingHeroCard(
     lastReadAyah: Int,
     onResumeClick: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     val progress = (lastReadAyah.toFloat() / lastReadSurah.ayahCount.coerceAtLeast(1).toFloat())
         .coerceIn(0f, 1f)
 
@@ -420,7 +558,7 @@ private fun ContinueReadingHeroCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(R.string.continue_reading).uppercase(),
+                        text = strings.continueReading.uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         letterSpacing = 1.4.sp,
                         color = Color(0xFFF6D897)
@@ -436,7 +574,7 @@ private fun ContinueReadingHeroCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "Ayah $lastReadAyah of ${lastReadSurah.ayahCount} • ${lastReadSurah.englishMeaning}",
+                        text = "${strings.ayahOfTotal(lastReadAyah, lastReadSurah.ayahCount)} • ${lastReadSurah.englishMeaning}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color.White.copy(alpha = 0.85f)
                     )
@@ -467,7 +605,7 @@ private fun ContinueReadingHeroCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Juz ${lastReadSurah.startingJuz} • ${lastReadSurah.revelationType}",
+                        text = "${strings.tabJuz} ${lastReadSurah.startingJuz} • ${lastReadSurah.revelationType}",
                         style = MaterialTheme.typography.labelMedium,
                         color = Color.White.copy(alpha = 0.85f)
                     )
@@ -488,7 +626,7 @@ private fun ContinueReadingHeroCard(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = stringResource(R.string.resume_reading),
+                            text = strings.resume,
                             style = MaterialTheme.typography.labelLarge
                         )
                     }
@@ -503,6 +641,7 @@ private fun DailyVerseCard(
     dailyVerse: com.example.data.model.DailyVerse,
     onClick: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -531,7 +670,7 @@ private fun DailyVerseCard(
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = stringResource(R.string.daily_ayah),
+                        text = strings.dailyVerse,
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.secondary
                     )
@@ -568,6 +707,7 @@ private fun OfflineSyncCard(
     downloadState: OfflineDownloadState,
     onDownloadAll: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -605,9 +745,9 @@ private fun OfflineSyncCard(
                     Column {
                         Text(
                             text = if (downloadState.isDownloading) {
-                                "Syncing Full Quran…"
+                                strings.syncingFullQuran
                             } else {
-                                "Take Full Quran Offline"
+                                strings.takeFullQuranOffline
                             },
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
@@ -617,7 +757,7 @@ private fun OfflineSyncCard(
                             text = when {
                                 downloadState.isDownloading -> downloadState.currentSurahName
                                 downloadState.errorMessage != null -> downloadState.errorMessage
-                                else -> "$cachedCount of 114 Surahs stored locally"
+                                else -> strings.surahsStoredLocally(cachedCount)
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = if (downloadState.errorMessage != null) {
@@ -638,7 +778,7 @@ private fun OfflineSyncCard(
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                         modifier = Modifier.testTag("download_full_quran_button")
                     ) {
-                        Text("Download All", style = MaterialTheme.typography.labelMedium)
+                        Text(strings.downloadAll, style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
@@ -667,6 +807,7 @@ private fun SurahListItem(
     lastAyah: Int?,
     onClick: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -715,7 +856,7 @@ private fun SurahListItem(
                     }
                 }
                 Text(
-                    text = "${surah.revelationType} • ${surah.ayahCount} Verses • ${surah.englishMeaning}",
+                    text = "${surah.revelationType} • ${strings.versesCount(surah.ayahCount)} • ${surah.englishMeaning}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -723,7 +864,7 @@ private fun SurahListItem(
                 )
                 if (lastAyah != null && lastAyah > 1 && !isCompleted) {
                     Text(
-                        text = "Last read: Ayah $lastAyah",
+                        text = strings.lastReadAyah(lastAyah),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -745,6 +886,7 @@ private fun JuzListItem(
     juz: JuzMeta,
     onClick: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     val startSurah = QuranCatalog.getSurah(juz.startSurah)
     val endSurah = QuranCatalog.getSurah(juz.endSurah)
     Surface(
@@ -770,7 +912,7 @@ private fun JuzListItem(
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Juz ${juz.number} • ${juz.englishTitle}",
+                    text = "${strings.tabJuz} ${juz.number} • ${juz.englishTitle}",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -795,6 +937,7 @@ private fun PopularSurahChipCard(
     surah: SurahMeta,
     onClick: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     Card(
         modifier = Modifier
             .width(144.dp)
@@ -826,7 +969,7 @@ private fun PopularSurahChipCard(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = "${surah.ayahCount} Verses",
+                text = strings.versesCount(surah.ayahCount),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -839,6 +982,7 @@ private fun SajdahListItem(
     sajdah: SajdahVerseMeta,
     onClick: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     val surah = QuranCatalog.getSurah(sajdah.surahNumber)
     Surface(
         modifier = Modifier
@@ -867,7 +1011,7 @@ private fun SajdahListItem(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Juz ${sajdah.juz} • ${sajdah.type} Prostration",
+                    text = "${strings.tabJuz} ${sajdah.juz} • ${strings.prostrationType(sajdah.type)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.secondary
                 )

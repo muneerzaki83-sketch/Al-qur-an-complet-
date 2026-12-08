@@ -44,10 +44,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.R
 import com.example.data.model.QuranCatalog
 import com.example.data.model.SearchResultItem
 import com.example.ui.components.RubElHizbBadge
+import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.DisplaySerifFontFamily
 
@@ -60,6 +60,7 @@ fun SearchScreen(
     onOpenSurah: (surahNumber: Int, targetAyah: Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalAppStrings.current
     val trimmed = query.trim()
 
     // Parse "Surah:Ayah" direct jump like "2:255"
@@ -101,7 +102,7 @@ fun SearchScreen(
             item {
                 Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
                     Text(
-                        text = "Search Al-Quran",
+                        text = strings.searchTitle,
                         fontFamily = DisplaySerifFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 28.sp,
@@ -114,14 +115,14 @@ fun SearchScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("search_input"),
-                        placeholder = { Text(stringResource(R.string.search_hint)) },
+                        placeholder = { Text(strings.searchHint) },
                         leadingIcon = {
                             Icon(Icons.Filled.Search, contentDescription = null)
                         },
                         trailingIcon = {
                             if (query.isNotEmpty()) {
                                 IconButton(onClick = { onQueryChange("") }) {
-                                    Icon(Icons.Filled.Clear, contentDescription = "Clear search")
+                                    Icon(Icons.Filled.Clear, contentDescription = strings.clearSearch)
                                 }
                             }
                         },
@@ -167,12 +168,12 @@ fun SearchScreen(
                                 )
                                 Column {
                                     Text(
-                                        text = "Jump to ${surah.englishName} $ayah",
+                                        text = strings.jumpToSurahAyah(surah.englishName, ayah),
                                         style = MaterialTheme.typography.titleMedium,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
                                     Text(
-                                        text = "Surah ${surah.number}, Ayah $ayah",
+                                        text = strings.surahAyahLabel(surah.number, ayah),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                                     )
@@ -191,7 +192,7 @@ fun SearchScreen(
             if (matchingSurahs.isNotEmpty()) {
                 item {
                     Text(
-                        text = if (trimmed.isEmpty()) "Quick Access Surahs" else "Matching Surahs (${matchingSurahs.size})",
+                        text = if (trimmed.isEmpty()) strings.quickAccessSurahs else strings.matchingSurahs(matchingSurahs.size),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.secondary,
@@ -220,7 +221,7 @@ fun SearchScreen(
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    text = "${surah.englishMeaning} • ${surah.ayahCount} Verses",
+                                    text = "${surah.englishMeaning} • ${strings.versesCount(surah.ayahCount)}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -246,7 +247,7 @@ fun SearchScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "Verse Matches (${verseResults.size})",
+                            text = strings.verseMatches(verseResults.size),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.secondary
@@ -269,14 +270,14 @@ fun SearchScreen(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = "No verses found for \"$trimmed\"",
+                                text = strings.noVersesFound(trimmed),
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "Try keywords like \"mercy\", \"patience\", \"light\", or a reference like \"2:255\".",
+                                text = strings.searchTryTip,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center

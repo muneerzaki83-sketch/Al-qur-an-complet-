@@ -205,14 +205,20 @@ object QuranCatalog {
     val popularSurahNumbers = listOf(1, 18, 36, 55, 56, 67, 112, 113, 114)
 
     val translationEditions = listOf(
+        TranslationEdition("ha.gumi", "Abubakar Mahmoud Gumi", "Hausa"),
         TranslationEdition("en.sahih", "Sahih International", "English"),
         TranslationEdition("en.yusufali", "Abdullah Yusuf Ali", "English"),
         TranslationEdition("en.pickthall", "Marmaduke Pickthall", "English"),
         TranslationEdition("en.asad", "Muhammad Asad", "English"),
-        TranslationEdition("ur.jalandhry", "Fateh Muhammad Jalandhry", "Urdu"),
+        TranslationEdition("ar.muyassar", "Tafsir Al-Muyassar", "Arabic"),
         TranslationEdition("fr.hamidullah", "Muhammad Hamidullah", "French"),
+        TranslationEdition("ur.jalandhry", "Fateh Muhammad Jalandhry", "Urdu"),
+        TranslationEdition("sw.barwani", "Ali Muhsin Al-Barwani", "Swahili"),
+        TranslationEdition("so.abduh", "Mahmud Muhammad Abduh", "Somali"),
         TranslationEdition("id.indonesian", "Ministry of Religious Affairs", "Indonesian"),
         TranslationEdition("tr.diyanet", "Diyanet İşleri", "Turkish"),
+        TranslationEdition("bn.bengali", "Muhiuddin Khan", "Bengali"),
+        TranslationEdition("de.aburida", "Abu Rida", "German"),
         TranslationEdition("es.cortes", "Julio Cortes", "Spanish")
     )
 
